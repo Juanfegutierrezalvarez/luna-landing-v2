@@ -463,6 +463,12 @@ h3 {
   font-size: 0.92rem;
 }
 
+.optional-label {
+  color: rgba(251, 245, 232, 0.5);
+  font-size: 0.82em;
+  font-weight: 400;
+}
+
 .field input {
   width: 100%;
   min-height: 52px;

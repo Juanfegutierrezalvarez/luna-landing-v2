@@ -517,6 +517,7 @@ const countryCodes = [
   { code: "+54", label: "AR +54" },
   { code: "+56", label: "CL +56" },
   { code: "+51", label: "PE +51" },
+  { code: "+591", label: "BO +591" },
   { code: "+593", label: "EC +593" },
   { code: "+58", label: "VE +58" },
   { code: "+507", label: "PA +507" },
@@ -845,12 +846,16 @@ function renderCapture() {
   app.innerHTML = panel(`
     <p class="eyebrow">Tu resultado está listo</p>
     <h2>Tu lectura ya está lista</h2>
-    <p class="body-copy">Tus señales ya revelaron qué luna estás viviendo ahora. Déjanos tu nombre y WhatsApp para abrir tu resultado y enviarte la Guía Ritual paso a paso para la próxima luna.</p>
+    <p class="body-copy">Tus señales ya revelaron qué luna estás viviendo ahora. Déjanos tu nombre y WhatsApp para abrir tu resultado y enviarte la Guía Ritual paso a paso para la próxima luna. Si quieres, también puedes dejar tu correo para recibir novedades.</p>
     ${state.error ? `<p class="error">${state.error}</p>` : ""}
     <form id="leadForm">
       <div class="field">
         <label for="name">Nombre</label>
         <input id="name" autocomplete="name" placeholder="Tu nombre" value="${escapeAttr(state.lead.name)}" />
+      </div>
+      <div class="field">
+        <label for="email">Correo electrónico <span class="optional-label">opcional</span></label>
+        <input id="email" autocomplete="email" inputmode="email" placeholder="tu@email.com" value="${escapeAttr(state.lead.email)}" />
       </div>
       <div class="field">
         <label for="whatsapp">WhatsApp</label>
@@ -867,18 +872,20 @@ function renderCapture() {
   `, true);
   document.getElementById("leadForm").onsubmit = (event) => {
     event.preventDefault();
+    const email = normalizeEmail(document.getElementById("email").value);
     const whatsappNumber = document.getElementById("whatsapp").value.trim();
     const countryCode = document.getElementById("countryCode").value;
     const normalizedWhatsapp = normalizeWhatsapp(countryCode, whatsappNumber);
     state.lead = {
       name: document.getElementById("name").value.trim(),
-      email: "",
+      email,
       countryCode,
       whatsappNumber,
       whatsapp: normalizedWhatsapp,
       consent: true,
     };
     if (!state.lead.name) return showCaptureError("Cuéntanos tu nombre para abrir tu lectura.");
+    if (email && !isValidEmail(email)) return showCaptureError("Revisa tu correo");
     if (!whatsappNumber) return showCaptureError("Déjanos tu WhatsApp para abrir tu lectura y enviarte la guía.");
     if (!normalizedWhatsapp) return showCaptureError("Revisa tu número de WhatsApp. Incluimos el código del país para guardarlo bien.");
     trackEvent(eventNames.leadSubmitted);
@@ -893,16 +900,27 @@ function showCaptureError(message) {
 }
 
 function normalizeWhatsapp(countryCode, value) {
+  const rawValue = String(value || "").trim();
+  const hasExplicitCountryCode = /^(\+|00)/.test(rawValue);
   const digits = String(value).replace(/\D/g, "");
   if (!digits) return "";
   if (digits.length < 6) return "";
   const cleanCountry = String(countryCode || "").replace(/\D/g, "");
   if (!cleanCountry) return "";
   const withoutInternationalPrefix = digits.startsWith("00") ? digits.slice(2) : digits;
+  if (hasExplicitCountryCode) return `+${withoutInternationalPrefix}`;
   const withoutCountry = withoutInternationalPrefix.startsWith(cleanCountry)
     ? withoutInternationalPrefix.slice(cleanCountry.length)
     : withoutInternationalPrefix;
   return `+${cleanCountry}${withoutCountry}`;
+}
+
+function normalizeEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function renderReveal() {
