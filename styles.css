@@ -1151,3 +1151,205 @@ h3 {
     padding: 38px 34px;
   }
 }
+
+/* Visor de la guía (mismas páginas que el dominio principal) */
+.guide-visor {
+  margin: 16px 0 18px;
+  padding: 10px;
+  border: 1px solid rgba(215, 184, 115, 0.18);
+  border-radius: 14px;
+  background: rgba(9, 11, 24, 0.44);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.24);
+}
+
+.visor-scroll {
+  position: relative;
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 248, 232, 0.07), rgba(8, 10, 24, 0.94));
+  scrollbar-width: thin;
+}
+
+.visor-scroll:focus {
+  outline: none;
+  box-shadow: 0 0 0 1px rgba(215, 184, 115, 0.35);
+}
+
+.visor-page {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(27, 26, 54, 0.15);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
+  background: var(--cream);
+}
+
+.visor-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.visor-page.locked img {
+  filter: blur(13px);
+  opacity: 0.36;
+}
+
+.visor-page.locked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(18, 8, 19, 0.24), rgba(18, 8, 19, 0.72));
+}
+
+.visor-locked-cta {
+  position: sticky;
+  bottom: 0;
+  margin: -8px -8px 0;
+  padding: 26px 8px 10px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(5, 7, 17, 0), rgba(42, 16, 26, 0.96) 78%);
+}
+
+.visor-locked-cta .eyebrow {
+  margin: 0;
+}
+
+.visor-caption {
+  margin: 12px 4px 2px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--cream-muted);
+  letter-spacing: 0.02em;
+}
+
+/* Círculo Lunar secundario (link de texto bajo la guía) */
+.circulo-secondary {
+  margin-top: 16px;
+  text-align: center;
+}
+
+.circulo-secondary .body-copy {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--cream-muted);
+}
+
+.text-link {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  color: var(--cream);
+}
+
+/* Popup Círculo Lunar */
+body.modal-open {
+  overflow: hidden;
+}
+
+.circulo-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(5, 6, 16, 0.78);
+  backdrop-filter: blur(6px);
+  animation: circulo-fade 0.25s ease;
+}
+
+@keyframes circulo-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.circulo-modal {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 30px 24px 26px;
+  border: 1px solid rgba(215, 184, 115, 0.3);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(215, 184, 115, 0.16), transparent 52%),
+    var(--night);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+  animation: circulo-rise 0.28s ease;
+}
+
+@keyframes circulo-rise {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.circulo-modal h3 {
+  margin: 6px 0 10px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  line-height: 1.1;
+}
+
+.circulo-modal .body-copy {
+  margin-bottom: 16px;
+}
+
+.circulo-modal .field {
+  margin-bottom: 12px;
+}
+
+.circulo-modal .phone-row {
+  margin-bottom: 12px;
+}
+
+.circulo-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(251, 245, 232, 0.18);
+  border-radius: 999px;
+  background: rgba(9, 11, 24, 0.4);
+  color: var(--cream);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.circulo-close:hover {
+  border-color: rgba(215, 184, 115, 0.5);
+  color: var(--gold);
+}
+
+.circulo-skip {
+  display: block;
+  margin: 14px auto 0;
+  color: var(--cream-muted);
+}
+
+.restart-line {
+  margin-top: 18px;
+  text-align: center;
+}

@@ -1,5 +1,19 @@
 const WEBHOOK_URL = window.LUNA_WEBHOOK_URL || "";
 const WHATSAPP_PRIVATE_GROUP_URL = window.WHATSAPP_PRIVATE_GROUP_URL || "";
+const HOTMART_CHECKOUT_URL = window.HOTMART_CHECKOUT_URL || "https://pay.hotmart.com/L106025470N?checkoutMode=10&bid=1779985973348";
+const GUIDE_PREVIEW_PATH = window.GUIDE_PREVIEW_PATH || "assets/guide-preview";
+const GUIDE_PREVIEW_PAGES = 9;
+const GUIDE_UNLOCKED_PAGES = 3;
+
+function guideVisorPagesHtml() {
+  let html = "";
+  for (let i = 0; i < GUIDE_PREVIEW_PAGES; i += 1) {
+    const src = `${GUIDE_PREVIEW_PATH}/page-${String(i + 1).padStart(2, "0")}.png`;
+    const locked = i >= GUIDE_UNLOCKED_PAGES;
+    html += `<div class="visor-page${locked ? " locked" : ""}"><img src="${src}" alt="Vista previa de la guía, página ${i + 1}" loading="lazy" /></div>`;
+  }
+  return html;
+}
 const TRANSITION_MS = 3000;
 const MICRO_FEEDBACK_MS = 1700;
 
@@ -17,8 +31,6 @@ const eventNames = {
   progressMilestoneViewed: "progress_milestone_viewed",
   progressMilestoneCompleted: "progress_milestone_completed",
   signalFlowCompleted: "signal_flow_completed",
-  leadCaptureViewed: "lead_capture_viewed",
-  leadSubmitted: "lead_submitted",
   revealTransitionViewed: "reveal_transition_viewed",
   resultRevealed: "result_revealed",
   cardViewed: "shareable_card_viewed",
@@ -35,6 +47,10 @@ const eventNames = {
   interestSelected: "interest_topic_selected",
   pilotSelected: "pilot_interest_selected",
   privateGroupClicked: "whatsapp_private_group_clicked",
+  guidePurchaseClicked: "guide_purchase_clicked",
+  circuloPopupViewed: "circulo_popup_viewed",
+  circuloJoined: "circulo_joined",
+  circuloDismissed: "circulo_dismissed",
   closingViewed: "closing_viewed",
   completed: "experience_completed",
 };
@@ -43,7 +59,8 @@ const sheetEventNames = new Set([
   eventNames.landingViewed,
   eventNames.signalAnswered,
   eventNames.signalFlowCompleted,
-  eventNames.leadSubmitted,
+  eventNames.circuloJoined,
+  eventNames.guidePurchaseClicked,
   eventNames.privateGroupClicked,
 ]);
 
@@ -490,6 +507,8 @@ const state = {
   whatsappGroupClicked: false,
   whatsappGroupClickedAt: "",
   cardNotice: "",
+  circuloPopupShown: false,
+  circuloJoined: false,
   trackedScreens: new Set(),
 };
 
@@ -640,7 +659,6 @@ function render() {
   if (state.screen === "transition") return renderTransition();
   if (state.screen === "quiz") return renderQuiz();
   if (state.screen === "milestone") return renderMilestone();
-  if (state.screen === "capture") return renderCapture();
   if (state.screen === "reveal") return renderReveal();
   if (state.screen === "result") return renderResult();
   if (state.screen === "card") return renderCard();
@@ -749,7 +767,7 @@ function selectAnswer(optionId) {
     if (state.questionIndex === quizQuestions.length - 1) {
       state.result = calculateResult();
       trackEvent(eventNames.signalFlowCompleted);
-      setScreen("capture");
+      setScreen("reveal");
       return;
     }
 
@@ -839,64 +857,6 @@ function calculateResult() {
     confidenceScore,
     secondaryResultId: sorted.find(([phase]) => phase !== tied[0])?.[0] || "",
   };
-}
-
-function renderCapture() {
-  markScreen("capture", eventNames.leadCaptureViewed);
-  app.innerHTML = panel(`
-    <p class="eyebrow">Tu resultado está listo</p>
-    <h2>Tu lectura ya está lista</h2>
-    <p class="body-copy">Tus señales ya revelaron qué luna estás viviendo ahora. Déjanos tu nombre y WhatsApp para abrir tu resultado y enviarte la Guía Ritual paso a paso para la próxima luna. Si quieres, también puedes dejar tu correo para recibir novedades.</p>
-    ${state.error ? `<p class="error">${state.error}</p>` : ""}
-    <form id="leadForm">
-      <div class="field">
-        <label for="name">Nombre</label>
-        <input id="name" autocomplete="name" placeholder="Tu nombre" value="${escapeAttr(state.lead.name)}" />
-      </div>
-      <div class="field">
-        <label for="email">Correo electrónico <span class="optional-label">opcional</span></label>
-        <input id="email" autocomplete="email" inputmode="email" placeholder="tu@email.com" value="${escapeAttr(state.lead.email)}" />
-      </div>
-      <div class="field">
-        <label for="whatsapp">WhatsApp</label>
-        <div class="phone-row">
-          <select id="countryCode" aria-label="Código de país">
-            ${countryCodes.map((country) => `<option value="${country.code}" ${state.lead.countryCode === country.code ? "selected" : ""}>${country.label}</option>`).join("")}
-          </select>
-          <input id="whatsapp" autocomplete="tel" inputmode="tel" placeholder="Tu número de WhatsApp" value="${escapeAttr(state.lead.whatsappNumber)}" />
-        </div>
-      </div>
-      <button class="primary-btn" type="submit">Abrir mi lectura y recibir la guía</button>
-      <p class="small-note">La guía se entrega por WhatsApp. Cero spam. Puedes salirte cuando quieras.</p>
-    </form>
-  `, true);
-  document.getElementById("leadForm").onsubmit = (event) => {
-    event.preventDefault();
-    const email = normalizeEmail(document.getElementById("email").value);
-    const whatsappNumber = document.getElementById("whatsapp").value.trim();
-    const countryCode = document.getElementById("countryCode").value;
-    const normalizedWhatsapp = normalizeWhatsapp(countryCode, whatsappNumber);
-    state.lead = {
-      name: document.getElementById("name").value.trim(),
-      email,
-      countryCode,
-      whatsappNumber,
-      whatsapp: normalizedWhatsapp,
-      consent: true,
-    };
-    if (!state.lead.name) return showCaptureError("Cuéntanos tu nombre para abrir tu lectura.");
-    if (email && !isValidEmail(email)) return showCaptureError("Revisa tu correo");
-    if (!whatsappNumber) return showCaptureError("Déjanos tu WhatsApp para abrir tu lectura y enviarte la guía.");
-    if (!normalizedWhatsapp) return showCaptureError("Revisa tu número de WhatsApp. Incluimos el código del país para guardarlo bien.");
-    trackEvent(eventNames.leadSubmitted);
-    setScreen("reveal");
-  };
-}
-
-function showCaptureError(message) {
-  state.error = message;
-  renderCapture();
-  scrollToScreenTop();
 }
 
 function normalizeWhatsapp(countryCode, value) {
@@ -1046,23 +1006,39 @@ function renderCard() {
       </button>
     </div>
     <div class="guide-offer">
-      <p class="eyebrow left">Superluna en Tauro · 16 de mayo</p>
-      <h3>Reclama tu guía gratuita</h3>
-      <p class="body-copy">La Luna Nueva en Tauro del 16 de mayo abre una ventana corta para sembrar algo más estable: cuerpo, valor, deseo, dinero, calma y decisiones que sí puedas sostener.</p>
-      <p class="body-copy">Esta guía solo sirve para esta luna: En el grupo privado te entrego la Guía Ritual paso a paso de esta Superluna antes de que pase su momento.</p>
-      <button class="primary-btn" id="openGuideGroup">Entrar al Círculo Lunar y reclamar mi guía</button>
-      <p class="small-note">Gratis por WhatsApp. Puedes silenciar o salir cuando quieras.</p>
+      <p class="eyebrow left">La guía de esta luna</p>
+      <h3>Tu lectura te mostró dónde estás. La guía te muestra qué hacer con eso.</h3>
+      <div class="guide-visor" id="guideVisor">
+        <div class="visor-scroll" tabindex="0" aria-label="Vista previa de tu Guía Ritual de esta luna">
+          ${guideVisorPagesHtml()}
+          <div class="visor-locked-cta">
+            <p class="eyebrow left">Para ver la guía completa</p>
+          </div>
+        </div>
+        <p class="visor-caption">Desliza para ver una vista previa de tu Guía Ritual</p>
+      </div>
+      <button class="primary-btn" id="buyGuide">Quiero mi guía</button>
+      <p class="small-note">Acceso inmediato. Si no te suma, te devolvemos tu dinero. Una parte de cada guía sostiene causas contra la desnutrición infantil y el maltrato animal.</p>
+    </div>
+    <div class="circulo-secondary">
+      <p class="body-copy">¿Quieres acompañarte luna a luna? <button class="text-link" id="openCirculoBtn">Entra al Círculo Lunar</button>, gratis.</p>
     </div>
     <div class="monthly-return">
       <p class="eyebrow left">Vuelve a tu brújula</p>
       <h3>Esta lectura puede cambiar contigo.</h3>
       <p class="body-copy">Guarda tu carta y vuelve a hacer este ritual cuando empiece otro ciclo, cuando algo se mueva en ti o cuando necesites mirarte con más claridad.</p>
       <p class="body-copy">Tu luna interna no es una sentencia. Es una forma de escucharte mejor, una vez al mes, desde el lugar donde estés.</p>
+      <p class="body-copy restart-line"><button class="text-link" id="restartReading">Repetir mi lectura</button></p>
     </div>
   `, true);
   document.getElementById("copyCard").onclick = saveCardImage;
   document.getElementById("shareCard").onclick = shareCardImage;
-  document.getElementById("openGuideGroup").onclick = openGuideGroup;
+  document.getElementById("buyGuide").onclick = openCheckout;
+  document.getElementById("openCirculoBtn").onclick = () => showCirculoPopup("card_secondary");
+  document.getElementById("restartReading").onclick = restartReading;
+  if (!state.circuloPopupShown) {
+    window.setTimeout(() => showCirculoPopup("card_auto"), 900);
+  }
 }
 
 function cardText() {
@@ -1070,15 +1046,103 @@ function cardText() {
   return `Tu luna hoy es\n${result.phase} - ${result.shortName}\n${result.share}\n${result.secondLine}\nNadia Hazte Caso`;
 }
 
-function openGuideGroup() {
-  state.whatsappGroupClicked = true;
-  state.whatsappGroupClickedAt = new Date().toISOString();
-  trackEvent(eventNames.privateGroupClicked, { source: "card_guide_offer", guide: "luna_llena_escorpio_2026_05_01" });
-  if (WHATSAPP_PRIVATE_GROUP_URL) {
-    window.open(WHATSAPP_PRIVATE_GROUP_URL, "_blank", "noopener,noreferrer");
+function restartReading() {
+  trackEvent(eventNames.ritualStarted, { source: "card_restart" });
+  window.location.reload();
+}
+
+function openCheckout() {
+  trackEvent(eventNames.guidePurchaseClicked, { source: "card_guide_offer" });
+  if (HOTMART_CHECKOUT_URL) {
+    window.open(HOTMART_CHECKOUT_URL, "_blank", "noopener,noreferrer");
     return;
   }
-  window.alert("Todavía falta pegar aquí el enlace real del grupo privado de WhatsApp.");
+  window.alert("Todavía falta pegar aquí el enlace real de pago de la guía.");
+}
+
+function showCirculoPopup(source) {
+  if (document.getElementById("circuloOverlay")) return;
+  state.circuloPopupShown = true;
+  trackEvent(eventNames.circuloPopupViewed, { source });
+
+  const overlay = document.createElement("div");
+  overlay.className = "circulo-overlay";
+  overlay.id = "circuloOverlay";
+  overlay.innerHTML = `
+    <div class="circulo-modal" role="dialog" aria-modal="true" aria-labelledby="circuloTitle">
+      <button class="circulo-close" id="circuloClose" aria-label="Cerrar">×</button>
+      <p class="eyebrow left">Gratis · Círculo Lunar</p>
+      <h3 id="circuloTitle">Acompáñate luna a luna</h3>
+      <p class="body-copy">Únete al Círculo Lunar y recibe el recordatorio de cada luna nueva y llena, con prácticas y lecturas como la de hoy.</p>
+      <form id="circuloForm" novalidate>
+        <label class="field">
+          <span>Tu nombre</span>
+          <input type="text" id="circuloName" autocomplete="given-name" placeholder="¿Cómo te llamas?" />
+        </label>
+        <div class="phone-row">
+          <label class="field">
+            <span>País</span>
+            <select id="circuloCountry">
+              ${countryCodes.map((c) => `<option value="${escapeAttr(c.code)}"${c.code === state.lead.countryCode ? " selected" : ""}>${c.label}</option>`).join("")}
+            </select>
+          </label>
+          <label class="field">
+            <span>WhatsApp</span>
+            <input type="tel" id="circuloWhatsapp" inputmode="numeric" autocomplete="tel" placeholder="Tu número" />
+          </label>
+        </div>
+        <p class="error" id="circuloError" hidden></p>
+        <button type="submit" class="primary-btn" id="circuloSubmit">Entrar al Círculo Lunar</button>
+        <button type="button" class="text-link circulo-skip" id="circuloSkip">Ahora no</button>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.classList.add("modal-open");
+
+  const close = (reason) => {
+    if (!document.getElementById("circuloOverlay")) return;
+    if (reason === "dismissed" && !state.circuloJoined) {
+      trackEvent(eventNames.circuloDismissed, { source });
+    }
+    overlay.remove();
+    document.body.classList.remove("modal-open");
+  };
+
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) close("dismissed");
+  });
+  document.getElementById("circuloClose").onclick = () => close("dismissed");
+  document.getElementById("circuloSkip").onclick = () => close("dismissed");
+
+  document.getElementById("circuloForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = String(document.getElementById("circuloName").value || "").trim();
+    const countryCode = document.getElementById("circuloCountry").value;
+    const whatsapp = normalizeWhatsapp(countryCode, document.getElementById("circuloWhatsapp").value);
+    const errorEl = document.getElementById("circuloError");
+    if (!name) {
+      errorEl.textContent = "Escribe tu nombre para entrar.";
+      errorEl.hidden = false;
+      return;
+    }
+    if (!whatsapp) {
+      errorEl.textContent = "Necesitamos un WhatsApp válido para enviarte los recordatorios.";
+      errorEl.hidden = false;
+      return;
+    }
+    state.lead.name = name;
+    state.lead.countryCode = countryCode;
+    state.lead.whatsapp = whatsapp;
+    state.circuloJoined = true;
+    trackEvent(eventNames.circuloJoined, { source, nombre: name, whatsapp });
+    close("joined");
+    if (WHATSAPP_PRIVATE_GROUP_URL) {
+      window.open(WHATSAPP_PRIVATE_GROUP_URL, "_blank", "noopener,noreferrer");
+    }
+  });
+
+  window.setTimeout(() => document.getElementById("circuloName")?.focus(), 60);
 }
 
 async function saveCardImage() {
