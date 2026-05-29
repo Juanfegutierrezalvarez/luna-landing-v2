@@ -10,9 +10,33 @@ function guideVisorPagesHtml() {
   for (let i = 0; i < GUIDE_PREVIEW_PAGES; i += 1) {
     const src = `${GUIDE_PREVIEW_PATH}/page-${String(i + 1).padStart(2, "0")}.png`;
     const locked = i >= GUIDE_UNLOCKED_PAGES;
-    html += `<div class="visor-page${locked ? " locked" : ""}"><img src="${src}" alt="Vista previa de la guía, página ${i + 1}" loading="lazy" /></div>`;
+    const marker = i === GUIDE_UNLOCKED_PAGES ? ' id="visorLockedStart"' : "";
+    html += `<div class="visor-page${locked ? " locked" : ""}"${marker}><img src="${src}" alt="Vista previa de la guía, página ${i + 1}" loading="lazy" /></div>`;
   }
   return html;
+}
+
+function setupGuideVisor() {
+  const scrollEl = document.getElementById("visorScroll");
+  const lockedStart = document.getElementById("visorLockedStart");
+  const cta = document.getElementById("visorLockedCta");
+  if (!scrollEl || !lockedStart || !cta) return;
+
+  const sync = () => {
+    const lockedOffset =
+      lockedStart.getBoundingClientRect().top -
+      scrollEl.getBoundingClientRect().top +
+      scrollEl.scrollTop;
+    const trigger = Math.max(0, lockedOffset - scrollEl.clientHeight * 0.72);
+    cta.classList.toggle("is-visible", scrollEl.scrollTop >= trigger);
+  };
+
+  scrollEl.addEventListener("scroll", sync, { passive: true });
+  window.addEventListener("resize", sync);
+  scrollEl.querySelectorAll("img").forEach((img) => {
+    if (!img.complete) img.addEventListener("load", sync, { once: true });
+  });
+  sync();
 }
 const TRANSITION_MS = 3000;
 const MICRO_FEEDBACK_MS = 1700;
@@ -1009,11 +1033,12 @@ function renderCard() {
       <p class="eyebrow left">La guía de esta luna</p>
       <h3>Tu lectura te mostró dónde estás. La guía te muestra qué hacer con eso.</h3>
       <div class="guide-visor" id="guideVisor">
-        <div class="visor-scroll" tabindex="0" aria-label="Vista previa de tu Guía Ritual de esta luna">
+        <div class="visor-scroll" id="visorScroll" tabindex="0" aria-label="Vista previa de tu Guía Ritual de esta luna">
           ${guideVisorPagesHtml()}
-          <div class="visor-locked-cta">
-            <p class="eyebrow left">Para ver la guía completa</p>
-          </div>
+        </div>
+        <div class="visor-locked-cta" id="visorLockedCta">
+          <p class="visor-locked-label">Para ver la guía completa</p>
+          <button class="primary-btn visor-locked-btn" id="visorBuyGuide">Recibir la guía · $9</button>
         </div>
         <p class="visor-caption">Desliza para ver una vista previa de tu Guía Ritual</p>
       </div>
@@ -1034,8 +1059,10 @@ function renderCard() {
   document.getElementById("copyCard").onclick = saveCardImage;
   document.getElementById("shareCard").onclick = shareCardImage;
   document.getElementById("buyGuide").onclick = openCheckout;
+  document.getElementById("visorBuyGuide").onclick = openCheckout;
   document.getElementById("openCirculoBtn").onclick = () => showCirculoPopup("card_secondary");
   document.getElementById("restartReading").onclick = restartReading;
+  setupGuideVisor();
   if (!state.circuloPopupShown) {
     window.setTimeout(() => showCirculoPopup("card_auto"), 900);
   }

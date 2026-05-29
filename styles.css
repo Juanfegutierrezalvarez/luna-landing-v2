@@ -1154,6 +1154,7 @@ h3 {
 
 /* Visor de la guía (mismas páginas que el dominio principal) */
 .guide-visor {
+  position: relative;
   margin: 16px 0 18px;
   padding: 10px;
   border: 1px solid rgba(215, 184, 115, 0.18);
@@ -1209,16 +1210,40 @@ h3 {
 }
 
 .visor-locked-cta {
-  position: sticky;
-  bottom: 0;
-  margin: -8px -8px 0;
-  padding: 26px 8px 10px;
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  padding: 40px 14px 14px;
   text-align: center;
-  background: linear-gradient(180deg, rgba(5, 7, 17, 0), rgba(42, 16, 26, 0.96) 78%);
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(180deg, rgba(5, 7, 17, 0), rgba(42, 16, 26, 0.92) 46%, rgba(42, 16, 26, 0.98) 100%);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
 }
 
-.visor-locked-cta .eyebrow {
-  margin: 0;
+.visor-locked-cta.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.visor-locked-label {
+  margin: 0 0 10px;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.visor-locked-btn {
+  margin: 0 auto;
+  max-width: 280px;
+  min-height: 46px;
+  font-size: 0.95rem;
 }
 
 .visor-caption {
