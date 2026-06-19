@@ -55,6 +55,8 @@ const eventNames = {
   progressMilestoneViewed: "progress_milestone_viewed",
   progressMilestoneCompleted: "progress_milestone_completed",
   signalFlowCompleted: "signal_flow_completed",
+  leadCaptureViewed: "lead_capture_viewed",
+  leadSubmitted: "lead_submitted",
   revealTransitionViewed: "reveal_transition_viewed",
   resultRevealed: "result_revealed",
   cardViewed: "shareable_card_viewed",
@@ -83,6 +85,9 @@ const sheetEventNames = new Set([
   eventNames.landingViewed,
   eventNames.signalAnswered,
   eventNames.signalFlowCompleted,
+  eventNames.leadSubmitted,
+  eventNames.circuloPopupViewed,
+  eventNames.circuloDismissed,
   eventNames.circuloJoined,
   eventNames.guidePurchaseClicked,
   eventNames.privateGroupClicked,
@@ -553,19 +558,30 @@ const brand = {
 };
 
 const countryCodes = [
-  { code: "+57", label: "CO +57" },
-  { code: "+52", label: "MX +52" },
-  { code: "+1", label: "US/CA +1" },
-  { code: "+34", label: "ES +34" },
-  { code: "+54", label: "AR +54" },
-  { code: "+56", label: "CL +56" },
-  { code: "+51", label: "PE +51" },
-  { code: "+591", label: "BO +591" },
-  { code: "+593", label: "EC +593" },
-  { code: "+58", label: "VE +58" },
-  { code: "+507", label: "PA +507" },
-  { code: "+598", label: "UY +598" },
-  { code: "+55", label: "BR +55" },
+  { code: "+57", label: "🇨🇴 Colombia +57" },
+  { code: "+52", label: "🇲🇽 México +52" },
+  { code: "+54", label: "🇦🇷 Argentina +54" },
+  { code: "+56", label: "🇨🇱 Chile +56" },
+  { code: "+51", label: "🇵🇪 Perú +51" },
+  { code: "+591", label: "🇧🇴 Bolivia +591" },
+  { code: "+593", label: "🇪🇨 Ecuador +593" },
+  { code: "+58", label: "🇻🇪 Venezuela +58" },
+  { code: "+507", label: "🇵🇦 Panamá +507" },
+  { code: "+598", label: "🇺🇾 Uruguay +598" },
+  { code: "+595", label: "🇵🇾 Paraguay +595" },
+  { code: "+502", label: "🇬🇹 Guatemala +502" },
+  { code: "+506", label: "🇨🇷 Costa Rica +506" },
+  { code: "+503", label: "🇸🇻 El Salvador +503" },
+  { code: "+504", label: "🇭🇳 Honduras +504" },
+  { code: "+505", label: "🇳🇮 Nicaragua +505" },
+  { code: "+1", label: "🇩🇴 Rep. Dominicana +1" },
+  { code: "+53", label: "🇨🇺 Cuba +53" },
+  { code: "+1", label: "🇵🇷 Puerto Rico +1" },
+  { code: "+240", label: "🇬🇶 Guinea Ecuatorial +240" },
+  { code: "+34", label: "🇪🇸 España +34" },
+  { code: "+1", label: "🇺🇸 EE.UU. / Canadá +1" },
+  { code: "+33", label: "🇫🇷 Francia +33" },
+  { code: "+55", label: "🇧🇷 Brasil +55" },
 ];
 
 const guideContent = {
@@ -683,6 +699,7 @@ function render() {
   if (state.screen === "transition") return renderTransition();
   if (state.screen === "quiz") return renderQuiz();
   if (state.screen === "milestone") return renderMilestone();
+  if (state.screen === "capture") return renderCapture();
   if (state.screen === "reveal") return renderReveal();
   if (state.screen === "result") return renderResult();
   if (state.screen === "card") return renderCard();
@@ -791,7 +808,7 @@ function selectAnswer(optionId) {
     if (state.questionIndex === quizQuestions.length - 1) {
       state.result = calculateResult();
       trackEvent(eventNames.signalFlowCompleted);
-      setScreen("reveal");
+      setScreen("capture");
       return;
     }
 
@@ -905,6 +922,68 @@ function normalizeEmail(value) {
 
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function renderCapture() {
+  markScreen("capture", eventNames.leadCaptureViewed);
+  app.innerHTML = panel(`
+    <p class="eyebrow">Tu lectura lunar ya se formó</p>
+    <h2>Hay una fase esperando mostrarse</h2>
+    <p class="body-copy">Antes de revelarla, dinos a dónde enviarte tu lectura y tu guía ritual para que puedas volver a ellas cuando quieras.</p>
+    ${state.error ? `<p class="error">${state.error}</p>` : ""}
+    <form id="leadForm" novalidate>
+      <label class="field">
+        <span>Nombre</span>
+        <input id="name" autocomplete="name" placeholder="¿Cómo te llamas?" value="${escapeAttr(state.lead.name)}" />
+      </label>
+      <label class="field">
+        <span>País</span>
+        <div class="select-wrap">
+          <select id="countryCode" aria-label="Código de país">
+            ${countryCodes.map((c) => `<option value="${escapeAttr(c.code)}"${c.code === state.lead.countryCode ? " selected" : ""}>${c.label}</option>`).join("")}
+          </select>
+        </div>
+      </label>
+      <label class="field">
+        <span>WhatsApp</span>
+        <input id="whatsapp" autocomplete="tel" inputmode="tel" placeholder="Tu número" value="${escapeAttr(state.lead.whatsappNumber)}" />
+      </label>
+      <label class="field">
+        <span>Correo <span class="optional-label">(opcional)</span></span>
+        <input id="email" autocomplete="email" inputmode="email" placeholder="¿A qué correo te escribimos?" value="${escapeAttr(state.lead.email)}" />
+      </label>
+      <button class="primary-btn" type="submit">Revelar mi luna interna</button>
+      <p class="small-note">Cero spam. Puedes salirte cuando quieras.</p>
+    </form>
+  `, true);
+  document.getElementById("leadForm").onsubmit = (event) => {
+    event.preventDefault();
+    const name = document.getElementById("name").value.trim();
+    const countryCode = document.getElementById("countryCode").value;
+    const whatsappNumber = document.getElementById("whatsapp").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const normalizedWhatsapp = normalizeWhatsapp(countryCode, whatsappNumber);
+    state.lead = {
+      ...state.lead,
+      name,
+      email,
+      countryCode,
+      whatsappNumber,
+      whatsapp: normalizedWhatsapp,
+    };
+    if (!name) return showCaptureError("Cuéntanos tu nombre para abrir tu lectura.");
+    if (!normalizedWhatsapp) return showCaptureError("Déjanos un WhatsApp válido (con el código de tu país) para enviarte tu lectura.");
+    if (email && !isValidEmail(email)) return showCaptureError("Revisa tu correo. Parece que falta algo.");
+    state.error = "";
+    trackEvent(eventNames.leadSubmitted);
+    setScreen("reveal");
+  };
+}
+
+function showCaptureError(message) {
+  state.error = message;
+  renderCapture();
+  scrollToScreenTop();
 }
 
 function renderReveal() {
@@ -1064,7 +1143,7 @@ function renderCard() {
   document.getElementById("restartReading").onclick = restartReading;
   setupGuideVisor();
   if (!state.circuloPopupShown) {
-    window.setTimeout(() => showCirculoPopup("card_auto"), 900);
+    window.setTimeout(() => showCirculoPopup("card_auto"), 2000);
   }
 }
 
@@ -1100,28 +1179,10 @@ function showCirculoPopup(source) {
       <button class="circulo-close" id="circuloClose" aria-label="Cerrar">×</button>
       <p class="eyebrow left">Gratis · Círculo Lunar</p>
       <h3 id="circuloTitle">Acompáñate luna a luna</h3>
-      <p class="body-copy">Únete al Círculo Lunar y recibe el recordatorio de cada luna nueva y llena, con prácticas y lecturas como la de hoy.</p>
-      <form id="circuloForm" novalidate>
-        <label class="field">
-          <span>Tu nombre</span>
-          <input type="text" id="circuloName" autocomplete="given-name" placeholder="¿Cómo te llamas?" />
-        </label>
-        <div class="phone-row">
-          <label class="field">
-            <span>País</span>
-            <select id="circuloCountry">
-              ${countryCodes.map((c) => `<option value="${escapeAttr(c.code)}"${c.code === state.lead.countryCode ? " selected" : ""}>${c.label}</option>`).join("")}
-            </select>
-          </label>
-          <label class="field">
-            <span>WhatsApp</span>
-            <input type="tel" id="circuloWhatsapp" inputmode="numeric" autocomplete="tel" placeholder="Tu número" />
-          </label>
-        </div>
-        <p class="error" id="circuloError" hidden></p>
-        <button type="submit" class="primary-btn" id="circuloSubmit">Entrar al Círculo Lunar</button>
-        <button type="button" class="text-link circulo-skip" id="circuloSkip">Ahora no</button>
-      </form>
+      <p class="body-copy">Únete al Círculo Lunar y recibe el recordatorio de cada luna nueva y llena, con rituales y lecturas como la de hoy.</p>
+      ${state.lead.whatsapp ? `<p class="small-note">Te sumamos con el WhatsApp <strong>${escapeAttr(state.lead.whatsapp)}</strong> que ya nos diste.</p>` : ""}
+      <button type="button" class="primary-btn" id="circuloSubmit">Entrar al Círculo Lunar</button>
+      <button type="button" class="text-link circulo-skip" id="circuloSkip">Ahora no</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -1142,34 +1203,14 @@ function showCirculoPopup(source) {
   document.getElementById("circuloClose").onclick = () => close("dismissed");
   document.getElementById("circuloSkip").onclick = () => close("dismissed");
 
-  document.getElementById("circuloForm").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const name = String(document.getElementById("circuloName").value || "").trim();
-    const countryCode = document.getElementById("circuloCountry").value;
-    const whatsapp = normalizeWhatsapp(countryCode, document.getElementById("circuloWhatsapp").value);
-    const errorEl = document.getElementById("circuloError");
-    if (!name) {
-      errorEl.textContent = "Escribe tu nombre para entrar.";
-      errorEl.hidden = false;
-      return;
-    }
-    if (!whatsapp) {
-      errorEl.textContent = "Necesitamos un WhatsApp válido para enviarte los recordatorios.";
-      errorEl.hidden = false;
-      return;
-    }
-    state.lead.name = name;
-    state.lead.countryCode = countryCode;
-    state.lead.whatsapp = whatsapp;
+  document.getElementById("circuloSubmit").onclick = () => {
     state.circuloJoined = true;
-    trackEvent(eventNames.circuloJoined, { source, nombre: name, whatsapp });
+    trackEvent(eventNames.circuloJoined, { source, nombre: state.lead.name, whatsapp: state.lead.whatsapp });
     close("joined");
     if (WHATSAPP_PRIVATE_GROUP_URL) {
       window.open(WHATSAPP_PRIVATE_GROUP_URL, "_blank", "noopener,noreferrer");
     }
-  });
-
-  window.setTimeout(() => document.getElementById("circuloName")?.focus(), 60);
+  };
 }
 
 async function saveCardImage() {

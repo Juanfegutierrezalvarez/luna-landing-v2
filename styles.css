@@ -480,6 +480,47 @@ h3 {
   background: rgba(251, 245, 232, 0.07);
 }
 
+.select-wrap {
+  position: relative;
+}
+
+.select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid rgba(215, 184, 115, 0.9);
+  border-bottom: 2px solid rgba(215, 184, 115, 0.9);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+}
+
+.field select {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 42px 0 15px;
+  border: 1px solid rgba(251, 245, 232, 0.16);
+  border-radius: 16px;
+  outline: 0;
+  color: var(--cream);
+  background: rgba(251, 245, 232, 0.07);
+  appearance: none;
+  -webkit-appearance: none;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.field select:focus {
+  border-color: rgba(215, 184, 115, 0.55);
+}
+
+.field select option {
+  color: #1a1726;
+  background: #f7f2e6;
+}
+
 .phone-row {
   display: grid;
   grid-template-columns: minmax(106px, 0.36fr) 1fr;
